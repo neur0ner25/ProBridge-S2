@@ -773,7 +773,7 @@ static inline void packStickCached(PackedStickCache& cache, uint8_t *out, uint16
     out[2] = cache.bytes[2];
 }
 
-bool Switch2ProDriver::process(Gamepad * gamepad) {
+bool __not_in_flash_func(Switch2ProDriver::process)(Gamepad * gamepad) {
     Gamepad * processedGamepad = Storage::getInstance().GetProcessedGamepad();
     processedGamepad->auxState.playerID.active = reportsEnabled;
     processedGamepad->auxState.playerID.ledValue = playerLedMask;

@@ -12,7 +12,7 @@ void GamepadUSBHostListener::setup() {
     _last_update = getMillis() - GAMEPAD_HOST_POLL_INTERVAL_MS - 1;
 }
 
-void GamepadUSBHostListener::update() {
+void __not_in_flash_func(GamepadUSBHostListener::update)() {
     if ( _controller_host == nullptr ) return;
 
     // Controller host updates (rumble, LEDs, etc. outside of gamepad input reports)
@@ -58,7 +58,7 @@ void GamepadUSBHostListener::unmount(uint8_t dev_addr) {
     _controller_host = nullptr;
 }
 
-void GamepadUSBHostListener::report_received(uint8_t dev_addr, uint8_t instance, uint8_t const* report, uint16_t len) {
+void __not_in_flash_func(GamepadUSBHostListener::report_received)(uint8_t dev_addr, uint8_t instance, uint8_t const* report, uint16_t len) {
     if ( _controller_host != nullptr && 
         _controller_dev_addr == dev_addr &&
         _controller_instance == instance ) {

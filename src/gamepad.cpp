@@ -18,11 +18,11 @@
 #include "system.h"
 
 // MUST BE DEFINED for mpgs
-uint32_t getMillis() {
+uint32_t __not_in_flash_func(getMillis)() {
 	return to_ms_since_boot(get_absolute_time());
 }
 
-uint64_t getMicro() {
+uint64_t __not_in_flash_func(getMicro)() {
 	return to_us_since_boot(get_absolute_time());
 }
 
@@ -250,7 +250,7 @@ void Gamepad::reinit()
 	this->setup();
 }
 
-void Gamepad::process()
+void __not_in_flash_func(Gamepad::process)()
 {
 	// NOTE: Inverted X/Y-axis must run before SOCD and Dpad processing
 	if (options.invertXAxis) {
@@ -318,7 +318,7 @@ void Gamepad::process()
 	}
 }
 
-void Gamepad::read()
+void __not_in_flash_func(Gamepad::read)()
 {
 	Mask_t values = Storage::getInstance().GetGamepad()->debouncedGpio;
 	if (values == 0) return;
@@ -419,7 +419,7 @@ void Gamepad::read()
 	state.rt = 0;
 }
 
-void Gamepad::hotkey() {
+void __not_in_flash_func(Gamepad::hotkey)() {
 	if (options.lockHotkeys)
 		return;
 
@@ -436,8 +436,9 @@ void Gamepad::hotkey() {
 	}
 }
 
-void Gamepad::clearState() {
+void __not_in_flash_func(Gamepad::clearState)() {
 	state.dpad = 0;
+	state.dpadOriginal = 0;
 	state.buttons = 0;
 	state.aux = 0;
 	state.lx = GAMEPAD_JOYSTICK_MID;

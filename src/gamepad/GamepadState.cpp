@@ -2,9 +2,10 @@
 #include <algorithm>
 #include <array>
 #include "drivermanager.h"
+#include "pico/platform.h"
 
 // Convert the horizontal GamepadState dpad axis value into an analog value
-uint16_t dpadToAnalogX(uint8_t dpad)
+uint16_t __not_in_flash_func(dpadToAnalogX)(uint8_t dpad)
 {
 	switch (dpad & (GAMEPAD_MASK_LEFT | GAMEPAD_MASK_RIGHT))
 	{
@@ -23,7 +24,7 @@ uint16_t dpadToAnalogX(uint8_t dpad)
 }
 
 // Convert the vertical GamepadState dpad axis value into an analog value
-uint16_t dpadToAnalogY(uint8_t dpad)
+uint16_t __not_in_flash_func(dpadToAnalogY)(uint8_t dpad)
 {
 	switch (dpad & (GAMEPAD_MASK_UP | GAMEPAD_MASK_DOWN))
 	{
@@ -85,7 +86,7 @@ uint8_t updateDpad(uint8_t dpad, DpadDirection direction)
  * @param dpad The GameState.dpad value.
  * @return uint8_t The new dpad value.
  */
-uint8_t filterToFourWayMode(uint8_t dpad)
+uint8_t __not_in_flash_func(filterToFourWayMode)(uint8_t dpad)
 {
 	updateDpad(dpad, DIRECTION_UP);
 	updateDpad(dpad, DIRECTION_DOWN);
@@ -100,7 +101,7 @@ uint8_t filterToFourWayMode(uint8_t dpad)
  * @param dpad The GamepadState.dpad value.
  * @return uint8_t The clean D-pad value.
  */
-uint8_t runSOCDCleaner(SOCDMode mode, uint8_t dpad)
+uint8_t __not_in_flash_func(runSOCDCleaner)(SOCDMode mode, uint8_t dpad)
 {
 	if (mode == SOCD_MODE_BYPASS) {
 		return dpad;

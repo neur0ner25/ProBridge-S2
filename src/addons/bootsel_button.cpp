@@ -47,7 +47,7 @@ void BootselButtonAddon::setup() {
 	bootselButtonMap = options.buttonMap;
 }
 
-void BootselButtonAddon::preprocess() {
+void __not_in_flash_func(BootselButtonAddon::preprocess)() {
 	static uint32_t lastCheck = 0;
 	static bool cachedPressed = false;
 	uint32_t now = getMillis();
@@ -63,16 +63,16 @@ void BootselButtonAddon::preprocess() {
 		Gamepad * gamepad = Storage::getInstance().GetGamepad();
 		switch (bootselButtonMap) {
 			case (GAMEPAD_MASK_DU):
-				gamepad->state.dpad |= GAMEPAD_MASK_UP;
+				gamepad->pressDpad(GAMEPAD_MASK_UP);
 				break;
 			case (GAMEPAD_MASK_DD):
-				gamepad->state.dpad |= GAMEPAD_MASK_DOWN;
+				gamepad->pressDpad(GAMEPAD_MASK_DOWN);
 				break;
 			case (GAMEPAD_MASK_DL):
-				gamepad->state.dpad |= GAMEPAD_MASK_LEFT;
+				gamepad->pressDpad(GAMEPAD_MASK_LEFT);
 				break;
 			case (GAMEPAD_MASK_DR):
-				gamepad->state.dpad |= GAMEPAD_MASK_RIGHT;
+				gamepad->pressDpad(GAMEPAD_MASK_RIGHT);
 				break;
 			default: gamepad->state.buttons |= bootselButtonMap;
 		}

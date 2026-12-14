@@ -37,7 +37,7 @@ void USBHostManager::pushListener(USBListener * usbListener) { // If anything ne
 }
 
 // Host manager should call tuh_task as fast as possible
-void USBHostManager::process() {
+void __not_in_flash_func(USBHostManager::process)() {
     if ( tuh_ready ){
         tuh_task();
     }
@@ -92,7 +92,7 @@ void USBHostManager::xinput_umount_cb(uint8_t dev_addr) {
     }
 }
 
-void USBHostManager::xinput_report_received_cb(uint8_t dev_addr, uint8_t instance, uint8_t const* report, uint16_t len) {
+void __not_in_flash_func(USBHostManager::xinput_report_received_cb)(uint8_t dev_addr, uint8_t instance, uint8_t const* report, uint16_t len) {
     if ( listeners.size() == 0 ) return;
     for( std::vector<USBListener*>::iterator it = listeners.begin(); it != listeners.end(); it++ ){
         (*it)->report_received(dev_addr, instance, report, len);
@@ -171,7 +171,7 @@ void tuh_xinput_umount_cb(uint8_t dev_addr, uint8_t instance) {
     USBHostManager::getInstance().xinput_umount_cb(dev_addr);
 }
 
-void tuh_xinput_report_received_cb(uint8_t dev_addr, uint8_t instance, uint8_t const *report, uint16_t len) {
+void __not_in_flash_func(tuh_xinput_report_received_cb)(uint8_t dev_addr, uint8_t instance, uint8_t const *report, uint16_t len) {
     // report received from xinput device
     USBHostManager::getInstance().xinput_report_received_cb(dev_addr, instance, report, len);
 }

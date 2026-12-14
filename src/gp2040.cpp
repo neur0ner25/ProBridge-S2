@@ -158,7 +158,7 @@ void GP2040::deinitializeStandardGpio() {
  * and to simplify this method, non-button GPIO IS NOT PRESENT in this result. Use gpio_get_all directly
  * instead, if you don't want debounced data.
  */
-void GP2040::debounceGpioGetAll() {
+void __not_in_flash_func(GP2040::debounceGpioGetAll)() {
 	if (buttonGpios == 0) return;
 
 	Mask_t rawGpios = Storage::getInstance().getPressedGpios();
@@ -253,7 +253,7 @@ void __not_in_flash_func(GP2040::run)() {
 	}
 }
 
-void GP2040::getReinitGamepad(Gamepad * gamepad) {
+void __not_in_flash_func(GP2040::getReinitGamepad)(Gamepad * gamepad) {
 	GamepadOptions& gamepadOptions = Storage::getInstance().getGamepadOptions();
 
 	// Check if profile has changed since last reinit
@@ -428,7 +428,7 @@ GP2040::RebootHotkeys::RebootHotkeys() :
 	rebootHotkeysHoldTimeout(nil_time) {
 }
 
-void GP2040::RebootHotkeys::process(Gamepad* gamepad, bool configMode) {
+void __not_in_flash_func(GP2040::RebootHotkeys::process)(Gamepad* gamepad, bool configMode) {
 	// We only allow the hotkey to trigger after we observed no buttons pressed for a certain period of time.
 	// We do this to avoid detecting buttons that are held during the boot process. In particular we want to avoid
 	// oscillating between webconfig and default mode when the user keeps holding the hotkey buttons.
@@ -459,7 +459,7 @@ void GP2040::RebootHotkeys::process(Gamepad* gamepad, bool configMode) {
 	}
 }
 
-void GP2040::checkSaveRebootState() {
+void __not_in_flash_func(GP2040::checkSaveRebootState)() {
 	if (saveRequested) {
 		saveRequested = false;
 		Storage::getInstance().save(forceSave);

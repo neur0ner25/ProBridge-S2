@@ -79,6 +79,11 @@ public:
 		return (state.dpadOriginal & mask) == mask;
 	}
 
+	inline void __attribute__((always_inline)) pressDpad(const uint8_t mask) {
+		state.dpad |= mask;
+		state.dpadOriginal |= mask;
+	}
+
 	/**
 	 * @brief Check for an aux button press. Same idea as `pressedButton`.
 	 */

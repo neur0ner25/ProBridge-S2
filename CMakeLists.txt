@@ -56,7 +56,7 @@ if (PICO_SDK_VERSION_STRING VERSION_LESS "2.3.1")
 endif()
 
 # ProBridge-S2 version
-set(PROBRIDGE_VERSION "1.0.0")
+set(PROBRIDGE_VERSION "1.0.1")
 
 # set the build id based on git
 find_package(Git)
