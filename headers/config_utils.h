@@ -1,14 +1,7 @@
-#ifndef CONFIG_UTILS_H
-#define CONFIG_UTILS_H
-
-#include "config.pb.h"
-#include <string>
-
+#pragma once
+#include "probridge_config.h"
 namespace ConfigUtils {
-    void load(Config& config);
-    bool save(Config& config);
-    
-    void initUnsetPropertiesWithDefaults(Config& config);
+void load(BridgeConfig& config);
+bool save(BridgeConfig& config);
+void initUnsetPropertiesWithDefaults(BridgeConfig& config);
 }
-
-#endif

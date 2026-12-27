@@ -99,7 +99,7 @@ void __not_in_flash_func(USBHostManager::xinput_report_received_cb)(uint8_t dev_
     }
 }
 
-void USBHostManager::xinput_report_sent_cb(uint8_t dev_addr, uint8_t instance, uint8_t const* report, uint16_t len) {
+void __not_in_flash_func(USBHostManager::xinput_report_sent_cb)(uint8_t dev_addr, uint8_t instance, uint8_t const* report, uint16_t len) {
     if ( listeners.size() == 0 ) return;
     for( std::vector<USBListener*>::iterator it = listeners.begin(); it != listeners.end(); it++ ){
         (*it)->report_sent(dev_addr, instance, report, len);
@@ -115,6 +115,7 @@ void tuh_enum_descriptor_device_cb(uint8_t dev_addr, const tusb_desc_device_t *)
     }
 }
 
+#if CFG_TUH_HID
 void tuh_hid_mount_cb(uint8_t dev_addr, uint8_t instance, uint8_t const* desc_report, uint16_t desc_len)
 {
     USBHostManager::getInstance().hid_mount_cb(dev_addr, instance, desc_report, desc_len);
@@ -122,6 +123,8 @@ void tuh_hid_mount_cb(uint8_t dev_addr, uint8_t instance, uint8_t const* desc_re
         // Error: cannot request report
     }
 }
+
+#endif
 
 void tuh_mount_cb(uint8_t dev_addr) {
     (void)dev_addr;
@@ -131,6 +134,7 @@ void tuh_umount_cb(uint8_t dev_addr) {
     (void)dev_addr;
 }
 
+#if CFG_TUH_HID
 /// Invoked when device is unmounted (bus reset/unplugged)
 void tuh_hid_umount_cb(uint8_t daddr, uint8_t instance)
 {
@@ -160,6 +164,8 @@ void tuh_hid_get_report_complete_cb(uint8_t dev_addr, uint8_t instance, uint8_t 
         USBHostManager::getInstance().hid_get_report_complete_cb(dev_addr, instance, report_id, report_type, len);
 }
 
+#endif
+
 // USB Host: X-Input
 // Add X-Input Driver
 void tuh_xinput_mount_cb(uint8_t dev_addr, uint8_t instance, uint8_t controllerType, uint8_t subtype) {
@@ -176,7 +182,7 @@ void __not_in_flash_func(tuh_xinput_report_received_cb)(uint8_t dev_addr, uint8_
     USBHostManager::getInstance().xinput_report_received_cb(dev_addr, instance, report, len);
 }
 
-void tuh_xinput_report_sent_cb(uint8_t dev_addr, uint8_t instance, uint8_t const *report, uint16_t len) {
+void __not_in_flash_func(tuh_xinput_report_sent_cb)(uint8_t dev_addr, uint8_t instance, uint8_t const *report, uint16_t len) {
     // report sent to xinput device
     USBHostManager::getInstance().xinput_report_sent_cb(dev_addr, instance, report, len);
 }

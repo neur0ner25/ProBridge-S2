@@ -78,7 +78,7 @@ void Xbox360Host::initialize(uint8_t dev_addr, uint8_t instance, uint16_t vendor
     tuh_xinput_receive_report(_dev_addr, _instance);
 }
 
-void Xbox360Host::update() {
+void __not_in_flash_func(Xbox360Host::update)() {
     Gamepad * gamepad = Storage::getInstance().GetProcessedGamepad();
     if (gamepad == nullptr) return;
 
@@ -384,7 +384,7 @@ void Xbox360Host::xbox360_set_led(uint8_t quadrant) {
     tuh_xinput_send_report(_dev_addr, _instance, out, sizeof(XBOX360_WIRED_LED));
 }
 
-bool Xbox360Host::xinput_set_rumble(uint8_t left, uint8_t right) {
+bool __not_in_flash_func(Xbox360Host::xinput_set_rumble)(uint8_t left, uint8_t right) {
     if (!tuh_xinput_mounted(_dev_addr, _instance))
         return false;
 

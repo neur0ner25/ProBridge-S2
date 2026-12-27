@@ -56,6 +56,18 @@ void GamepadUSBHostListener::unmount(uint8_t dev_addr) {
     _controller_host->shutdown();
     delete _controller_host;
     _controller_host = nullptr;
+    _controller_dev_addr = 0;
+    _controller_instance = 0;
+    Gamepad* gamepad = Storage::getInstance().GetGamepad();
+    if (gamepad != nullptr) {
+        gamepad->clearState();
+        gamepad->hasAnalogTriggers = false;
+        gamepad->hasLeftAnalogStick = false;
+        gamepad->hasRightAnalogStick = false;
+        gamepad->clearRumbleState();
+    }
+    Gamepad* processed = Storage::getInstance().GetProcessedGamepad();
+    if (processed != nullptr) processed->clearRumbleState();
 }
 
 void __not_in_flash_func(GamepadUSBHostListener::report_received)(uint8_t dev_addr, uint8_t instance, uint8_t const* report, uint16_t len) {

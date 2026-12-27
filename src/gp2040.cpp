@@ -17,12 +17,10 @@
 #include "addons/bootsel_button.h"
 #include "addons/gamepad_usb_host.h"
 
-
 // Pico includes
 #include "pico/bootrom.h"
 #include "pico/platform.h"
 #include "pico/time.h"
-#include "hardware/adc.h"
 
 // TinyUSB
 #include "tusb.h"
@@ -35,7 +33,6 @@ static const uint32_t REBOOT_HOTKEY_HOLD_TIME_MS = 4000;
 
 const static uint32_t rebootDelayMs = 300;
 static absolute_time_t rebootDelayTimeout = nil_time;
-
 
 void GP2040::setup() {
 	Storage::getInstance().init();
@@ -74,9 +71,6 @@ void GP2040::setup() {
 	// now we can load the latest configured profile, which will map the
 	// new set of GPIOs to use...
     this->initializeStandardGpio();
-
-	// Initialize our ADC (various add-ons)
-	adc_init();
 
 	// Setup Add-ons (ProBridge-S2 uses USB Host for 8BitDo and BOOTSEL button recovery)
 	addons.LoadUSBAddon(new GamepadUSBHostAddon());
@@ -201,7 +195,6 @@ void __not_in_flash_func(GP2040::debounceGpioGetAll)() {
 void __not_in_flash_func(GP2040::run)() {
 	GPDriver * inputDriver = DriverManager::getInstance().getDriver();
 	Gamepad * gamepad = Storage::getInstance().GetGamepad();
-	Gamepad * processedGamepad = Storage::getInstance().GetProcessedGamepad();
 
 	// Start TinyUSB Device stack (Nintendo Switch 2 Pro Controller)
 	const tusb_rhport_init_t dev_init = { .role = TUSB_ROLE_DEVICE, .speed = TUSB_SPEED_AUTO };
@@ -236,9 +229,6 @@ void __not_in_flash_func(GP2040::run)() {
 		gamepad->hotkey();
 		rebootHotkeys.process(gamepad, false);
 
-		// Copy Processed Gamepad for Core1
-		memcpy(&processedGamepad->state, &gamepad->state, sizeof(GamepadState));
-
 		// Send Nintendo Switch 2 Pro Controller report over USB Device
 		bool processed = inputDriver->process(gamepad);
 
@@ -250,6 +240,7 @@ void __not_in_flash_func(GP2040::run)() {
 
 		// Check if we have a pending save or reboot
 		checkSaveRebootState();
+		EEPROM.service(); // main-loop-only deferred A/B flash commit
 	}
 }
 
@@ -309,7 +300,6 @@ GP2040::BootAction GP2040::getButtonMappedBootAction() {
 	}
 	// Determine boot action based on gamepad state during boot
 	Gamepad * gamepad = Storage::getInstance().GetGamepad();
-	Gamepad * processedGamepad = Storage::getInstance().GetProcessedGamepad();
 
 	debounceGpioGetAll();
 	gamepad->read();
@@ -321,9 +311,6 @@ GP2040::BootAction GP2040::getButtonMappedBootAction() {
 
 	// Process for add-ons
 	addons.ProcessAddons();
-
-	// Copy Processed Gamepad for Core1 (race condition otherwise)
-	memcpy(&processedGamepad->state, &gamepad->state, sizeof(GamepadState));
 
 	const ForcedSetupOptions& forcedSetupOptions = Storage::getInstance().getForcedSetupOptions();
 	bool modeSwitchLocked = forcedSetupOptions.mode == FORCED_SETUP_MODE_LOCK_MODE_SWITCH ||
@@ -417,7 +404,6 @@ GP2040::BootAction GP2040::getGpioMappedBootAction() {
 	deinitializeStandardGpio();
 	return action;
 }
-
 
 
 GP2040::RebootHotkeys::RebootHotkeys() :

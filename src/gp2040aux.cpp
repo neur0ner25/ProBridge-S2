@@ -6,7 +6,6 @@
 #include "storagemanager.h"
 #include "usbhostmanager.h"
 
-#include "addons/board_led.h"  // Add-Ons
 #include "addons/neopicoleds.h"
 
 #include <iterator>
@@ -34,7 +33,6 @@ void GP2040Aux::setup() {
 
 	// Setup Add-ons (ProBridge-S2 uses onboard status LED only)
 	addons.LoadAddon(new NeoPicoLEDAddon());
-	addons.LoadAddon(new BoardLedAddon());
 
 	// Ready to sync Core0 and Core1
 	isReady.store(true, std::memory_order_release);
@@ -50,5 +48,7 @@ void GP2040Aux::run() {
 		if ( inputDriver != nullptr ) {
 			inputDriver->processAux();
 		}
+		// Periodic wake keeps future auxiliary work alive; FIFO IRQ still services lockout.
+		sleep_ms(20);
 	}
 }

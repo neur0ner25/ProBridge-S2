@@ -2,7 +2,7 @@
 #include "storagemanager.h"
 
 void PeripheralManager::initUSB() {
-    const PeripheralOptions& peripheralOptions = Storage::getInstance().getPeripheralOptions();
+    const auto& peripheralOptions = Storage::getInstance().getPeripheralOptions();
     if (peripheralOptions.blockUSB0.enabled) {
         blockUSB0.setConfig(0, peripheralOptions.blockUSB0.dp, peripheralOptions.blockUSB0.enable5v, peripheralOptions.blockUSB0.order);
     }

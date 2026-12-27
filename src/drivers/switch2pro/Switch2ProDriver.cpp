@@ -81,7 +81,7 @@ static uint16_t stringDescriptor[64];
 static bool rumbleWatchdogActive = false;
 static uint32_t lastRumblePacketTime = 0;
 
-static void setSwitch2ProRumble(uint8_t left, uint8_t right);
+static void __not_in_flash_func(setSwitch2ProRumble)(uint8_t left, uint8_t right);
 
 static void markUserCalibDirty() {
     userCalibDirty = true;
@@ -411,7 +411,7 @@ static void handleCommand(const uint8_t *req) {
     }
 }
 
-static void sendReply(uint8_t rhport) {
+static void __not_in_flash_func(sendReply)(uint8_t rhport) {
     if (!cmdReplyPending || usbd_edpt_busy(rhport, SWITCH2_PRO_EP_BULK_IN))
         return;
     cmdReplyPending = false;
@@ -468,7 +468,7 @@ static bool switch2pro_control_xfer_cb(uint8_t rhport, uint8_t stage, tusb_contr
     return false;
 }
 
-static bool switch2pro_xfer_cb(uint8_t rhport, uint8_t ep_addr, xfer_result_t result, uint32_t xferred_bytes) {
+static bool __not_in_flash_func(switch2pro_xfer_cb)(uint8_t rhport, uint8_t ep_addr, xfer_result_t result, uint32_t xferred_bytes) {
     switch (ep_addr) {
         case SWITCH2_PRO_EP_BULK_OUT:
             // Ignore firmware updates so the console fails cleanly instead of hanging
@@ -917,7 +917,11 @@ bool __not_in_flash_func(Switch2ProDriver::process)(Gamepad * gamepad) {
         else
             packStickCached(joyConStickCache, &inputReport[5], y, GAMEPAD_JOYSTICK_MAX - x);
     }
-    const bool changed = memcmp(&inputReport[2], &lastSentState[0], sizeof(lastSentState)) != 0;
+    bool changed = false;
+    const volatile uint8_t* current = &inputReport[2];
+    const volatile uint8_t* previous = lastSentState;
+    for (size_t i = 0; i < sizeof(lastSentState); ++i)
+        changed |= current[i] != previous[i];
     if (!changed && (now - lastSentMs) < SWITCH2_PRO_KEEPALIVE_MS)
         return false;
     if (!tud_hid_n_ready(0))
@@ -929,7 +933,8 @@ bool __not_in_flash_func(Switch2ProDriver::process)(Gamepad * gamepad) {
         : firmwareType == SWITCH2_FW_TYPE_GAMECUBE ? SWITCH2_GAMECUBE_INPUT_REPORT_ID : SWITCH2_PRO_INPUT_REPORT_ID;
     if (!tud_hid_n_report(0, reportId, inputReport, sizeof(inputReport)))
         return false;
-    memcpy(lastSentState, &inputReport[2], sizeof(lastSentState));
+    volatile uint8_t* saved = lastSentState;
+    for (size_t i = 0; i < sizeof(lastSentState); ++i) saved[i] = inputReport[2 + i];
     lastSentMs = now;
     reportCounter++;
     return true;
@@ -939,7 +944,7 @@ uint16_t Switch2ProDriver::get_report(uint8_t report_id, hid_report_type_t repor
     return 0;
 }
 
-static void extract_switch2_amplitudes(const uint8_t *d, uint16_t &out_lf, uint16_t &out_hf) {
+static void __not_in_flash_func(extract_switch2_amplitudes)(const uint8_t *d, uint16_t &out_lf, uint16_t &out_hf) {
     uint16_t max_lf = 0;
     uint16_t max_hf = 0;
 
@@ -962,7 +967,7 @@ static void extract_switch2_amplitudes(const uint8_t *d, uint16_t &out_lf, uint1
     out_hf = max_hf;
 }
 
-static uint8_t decode_switch2_motor(const uint8_t *d) {
+static uint8_t __not_in_flash_func(decode_switch2_motor)(const uint8_t *d) {
     uint32_t peak_amp = 0;
 
     for (int s = 0; s < 3; s++) {
@@ -990,7 +995,7 @@ static uint8_t decode_switch2_motor(const uint8_t *d) {
 // Physical / Psychoacoustic HD Rumble -> Asymmetric Dual-ERM Frequency Crossover
 // Left ERM (Heavy Weight)  = Low-Frequency Bass & Heavy Impacts
 // Right ERM (Light Weight) = High-Frequency Texture & Crisp Clicks
-static void synthesize_switch2_crossover(const uint8_t *left_data, const uint8_t *right_data, uint8_t &out_heavy, uint8_t &out_light) {
+static void __not_in_flash_func(synthesize_switch2_crossover)(const uint8_t *left_data, const uint8_t *right_data, uint8_t &out_heavy, uint8_t &out_light) {
     uint16_t l_lf = 0, l_hf = 0;
     uint16_t r_lf = 0, r_hf = 0;
     if (left_data != nullptr)  extract_switch2_amplitudes(left_data, l_lf, l_hf);
@@ -1039,7 +1044,7 @@ static void synthesize_switch2_crossover(const uint8_t *left_data, const uint8_t
     }
 }
 
-static void extract_switch1_amplitudes(const uint8_t *d, uint8_t &out_lf, uint8_t &out_hf) {
+static void __not_in_flash_func(extract_switch1_amplitudes)(const uint8_t *d, uint8_t &out_lf, uint8_t &out_hf) {
     if (d[0] == 0x00 && d[1] == 0x01 && d[2] == 0x40 && d[3] == 0x40) {
         out_lf = 0;
         out_hf = 0;
@@ -1058,7 +1063,7 @@ static void extract_switch1_amplitudes(const uint8_t *d, uint8_t &out_lf, uint8_
 }
 
 // Backward-compatible Switch 1 HD rumble downmixing (for Switch 1 reports received in Switch 2 mode)
-static uint8_t decode_switch1_motor(const uint8_t *d) {
+static uint8_t __not_in_flash_func(decode_switch1_motor)(const uint8_t *d) {
     if (d[0] == 0x00 && d[1] == 0x01 && d[2] == 0x40 && d[3] == 0x40) return 0;
     uint8_t hf_amp = (d[1] & 0xFE) >> 1;
     if (hf_amp > 100) hf_amp = 100;
@@ -1075,7 +1080,7 @@ static uint8_t decode_switch1_motor(const uint8_t *d) {
     return (scaled > 255) ? 255 : (uint8_t)scaled;
 }
 
-static void synthesize_switch1_crossover(const uint8_t *left_data, const uint8_t *right_data, uint8_t &out_heavy, uint8_t &out_light) {
+static void __not_in_flash_func(synthesize_switch1_crossover)(const uint8_t *left_data, const uint8_t *right_data, uint8_t &out_heavy, uint8_t &out_light) {
     uint8_t l_lf = 0, l_hf = 0;
     uint8_t r_lf = 0, r_hf = 0;
     extract_switch1_amplitudes(left_data, l_lf, l_hf);
@@ -1112,7 +1117,7 @@ static void synthesize_switch1_crossover(const uint8_t *left_data, const uint8_t
     }
 }
 
-static void setSwitch2ProRumble(uint8_t left, uint8_t right) {
+static void __not_in_flash_func(setSwitch2ProRumble)(uint8_t left, uint8_t right) {
     Gamepad * processedGamepad = Storage::getInstance().GetProcessedGamepad();
     if (processedGamepad != nullptr) {
         processedGamepad->auxState.haptics.leftActuator.active = (left > 0);
@@ -1123,7 +1128,7 @@ static void setSwitch2ProRumble(uint8_t left, uint8_t right) {
     rumbleWatchdogActive = (left > 0 || right > 0);
 }
 
-void Switch2ProDriver::set_report(uint8_t report_id, hid_report_type_t report_type, uint8_t const *buffer, uint16_t bufsize) {
+void __not_in_flash_func(Switch2ProDriver::set_report)(uint8_t report_id, hid_report_type_t report_type, uint8_t const *buffer, uint16_t bufsize) {
     if (bufsize == 0 || buffer == nullptr) return;
 
     uint8_t switchReportID = report_id;

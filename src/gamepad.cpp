@@ -11,7 +11,6 @@
 #include "types.h"
 
 #include "FlashPROM.h"
-#include "CRC32.h"
 
 #include "drivermanager.h"
 #include "storagemanager.h"

@@ -37,7 +37,7 @@ void NeoPico::PutPixel(uint32_t pixelData) {
 void NeoPico::Setup(int ledPin, int inNumPixels, LEDFormat inFormat, PIO inPio, int inState){
   format = inFormat;
   pio = inPio;
-  numPixels = inNumPixels <= FRAME_MAX ? inNumPixels : FRAME_MAX;
+  ChangeNumPixels(inNumPixels);
   stateMachine = inState;
   uint offset = pio_add_program(pio, &ws2812_program);
   bool rgbw = (format == LED_FORMAT_GRBW) || (format == LED_FORMAT_RGBW);
@@ -49,8 +49,8 @@ void NeoPico::Clear() {
   memset(frame, 0, sizeof(frame));
 }
 
-void NeoPico::SetFrame(uint32_t * newFrame) {
-  memcpy(frame, newFrame, sizeof(frame));
+void NeoPico::SetFrame(const uint32_t * newFrame) {
+  if (newFrame != nullptr) memcpy(frame, newFrame, numPixels * sizeof(frame[0]));
 }
 
 void NeoPico::Show() {

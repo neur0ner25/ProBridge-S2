@@ -84,7 +84,7 @@ typedef struct {
 TU_ATTR_ALWAYS_INLINE static inline xinputh_device_t *get_dev(uint8_t dev_addr);
 TU_ATTR_ALWAYS_INLINE static inline xinputh_interface_t *get_instance(uint8_t dev_addr, uint8_t instance);
 static uint8_t get_instance_id_by_itfnum(uint8_t dev_addr, uint8_t itf);
-static uint8_t get_instance_id_by_epaddr(uint8_t dev_addr, uint8_t ep_addr);
+static uint8_t __not_in_flash_func(get_instance_id_by_epaddr)(uint8_t dev_addr, uint8_t ep_addr);
 
 //--------------------------------------------------------------------+
 // Interface API
@@ -95,7 +95,7 @@ uint8_t tuh_xinput_instance_count(uint8_t dev_addr) {
     return dev ? dev->inst_count : 0;
 }
 
-bool tuh_xinput_mounted(uint8_t dev_addr, uint8_t instance) {
+bool __not_in_flash_func(tuh_xinput_mounted)(uint8_t dev_addr, uint8_t instance) {
     xinputh_device_t *dev = get_dev(dev_addr);
     if (dev == NULL || instance >= dev->inst_count) return false;
     xinputh_interface_t *hid_itf = get_instance(dev_addr, instance);
@@ -107,7 +107,7 @@ bool tuh_xinput_mounted(uint8_t dev_addr, uint8_t instance) {
 // Interrupt Endpoint API
 //--------------------------------------------------------------------+
 
-bool tuh_xinput_receive_report(uint8_t dev_addr, uint8_t instance) {
+bool __not_in_flash_func(tuh_xinput_receive_report)(uint8_t dev_addr, uint8_t instance) {
     xinputh_interface_t *xid_itf = get_instance(dev_addr, instance);
     if (!xid_itf || xid_itf->ep_in == 0) return false;
 
@@ -145,7 +145,7 @@ bool tuh_xinput_receive_vendor_report(uint8_t dev_addr, uint8_t instance, uint8_
 }
 
 
-bool tuh_xinput_send_report(uint8_t dev_addr, uint8_t instance, uint8_t const *report, uint16_t len) {
+bool __not_in_flash_func(tuh_xinput_send_report)(uint8_t dev_addr, uint8_t instance, uint8_t const *report, uint16_t len) {
     xinputh_interface_t *xid_itf = get_instance(dev_addr, instance);
     if (!xid_itf) return false;
 
@@ -158,7 +158,8 @@ bool tuh_xinput_send_report(uint8_t dev_addr, uint8_t instance, uint8_t const *r
     if (tuh_rdy &&
         (xid_itf->ep_out != 0) && (!edpt_busy)) {
         TU_VERIFY(usbh_edpt_claim(dev_addr, xid_itf->ep_out));
-        memcpy(xid_itf->epout_buf, report, len);
+        volatile uint8_t* dest = xid_itf->epout_buf;
+        for (uint16_t i = 0; i < len; ++i) dest[i] = report[i];
         ret = usbh_edpt_xfer(dev_addr, xid_itf->ep_out, xid_itf->epout_buf, len);
         if (!ret) {
             usbh_edpt_release(dev_addr, xid_itf->ep_out);
@@ -222,10 +223,11 @@ bool xinputh_init(void) {
     return true;
 }
 
-bool xinputh_xfer_cb(uint8_t dev_addr, uint8_t ep_addr, xfer_result_t result, uint32_t xferred_bytes) {
+bool __not_in_flash_func(xinputh_xfer_cb)(uint8_t dev_addr, uint8_t ep_addr, xfer_result_t result, uint32_t xferred_bytes) {
     uint8_t const dir = tu_edpt_dir(ep_addr);
     uint8_t const instance = get_instance_id_by_epaddr(dev_addr, ep_addr);
     xinputh_interface_t *xinput_itf = get_instance(dev_addr, instance);
+    if (xinput_itf == nullptr) return false;
 
     if (result != XFER_RESULT_SUCCESS) {
         // receive next report on failure
@@ -487,7 +489,7 @@ static uint8_t get_instance_id_by_itfnum(uint8_t dev_addr, uint8_t itf) {
 }
 
 // Get instance ID by endpoint address
-static uint8_t get_instance_id_by_epaddr(uint8_t dev_addr, uint8_t ep_addr) {
+static uint8_t __not_in_flash_func(get_instance_id_by_epaddr)(uint8_t dev_addr, uint8_t ep_addr) {
     for (uint8_t inst = 0; inst < CFG_TUH_XINPUT; inst++) {
         xinputh_interface_t *hid = get_instance(dev_addr, inst);
         if (hid && ((ep_addr == hid->ep_in) || (ep_addr == hid->ep_out))) return inst;

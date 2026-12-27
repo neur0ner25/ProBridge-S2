@@ -12,7 +12,7 @@ typedef enum
   LED_FORMAT_RGBW = 3,
 } LEDFormat;
 
-#define FRAME_MAX 100
+#define FRAME_MAX 1
 
 class NeoPico
 {
@@ -23,8 +23,8 @@ public:
   void Clear();
   void Off();
   LEDFormat GetFormat();
-  void SetFrame(uint32_t * newFrame);
-  void ChangeNumPixels(int inNumPixels) { numPixels = (inNumPixels <= FRAME_MAX) ? inNumPixels : FRAME_MAX;}
+  void SetFrame(const uint32_t * newFrame);
+  void ChangeNumPixels(int inNumPixels) { numPixels = inNumPixels < 0 ? 0 : (inNumPixels <= FRAME_MAX ? inNumPixels : FRAME_MAX);}
 private:
   void PutPixel(uint32_t pixel_grb);
   LEDFormat format;

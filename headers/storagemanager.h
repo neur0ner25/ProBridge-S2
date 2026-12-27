@@ -7,18 +7,17 @@
 #define STORAGE_H_
 
 #include <stdint.h>
-#include "NeoPico.h"
 #include "FlashPROM.h"
 
 #include "enums.h"
 #include "helper.h"
 #include "gamepad.h"
 
-#include "config.pb.h"
+#include "probridge_config.h"
 #include <atomic>
 #include "pico/critical_section.h"
 
-// Storage manager for board, LED options, and thread-safe settings
+// Adapter-only runtime configuration and deferred persistent settings.
 class Storage {
 public:
 	Storage(Storage const&) = delete;
@@ -29,22 +28,14 @@ public:
 		return instance;
 	}
 
-	Config& getConfig() { return config; }
 	GamepadOptions& getGamepadOptions() { return config.gamepadOptions; }
 	HotkeyOptions& getHotkeyOptions() { return config.hotkeyOptions; }
 	ForcedSetupOptions& getForcedSetupOptions() { return config.forcedSetupOptions; }
-	PinMappings& getDeprecatedPinMappings() { return config.deprecatedPinMappings; }
 	GpioMappings& getGpioMappings() { return config.gpioMappings; }
-	KeyboardMapping& getKeyboardMapping() { return config.keyboardMapping; }
-	KeyboardMapping& getActiveKeyboardMapping() { return *activeKeyboardMapping; }
-	DisplayOptions& getDisplayOptions() { return config.displayOptions; }
-	LEDOptions& getLedOptions() { return config.ledOptions; }
-	AddonOptions& getAddonOptions() { return config.addonOptions; }
-	AnimationOptions& getAnimationOptions() { return config.animationOptions; }
-	ProfileOptions& getProfileOptions() { return config.profileOptions; }
+	auto& getAddonOptions() { return config.addonOptions; }
 	GpioMappingInfo* getProfilePinMappings() { return functionalPinMappings; }
 	Mask_t getPressedGpios() const;
-	PeripheralOptions& getPeripheralOptions() { return config.peripheralOptions; }
+	auto& getPeripheralOptions() { return config.peripheralOptions; }
 	BootModeOptions& getBootModeOptions() { return config.bootModeOptions; }
 
 	void init();
@@ -70,15 +61,11 @@ public:
 
 private:
 	Storage() {}
-	bool CONFIG_MODE = false; 			// Config mode (boot)
 	Gamepad * gamepad = nullptr;    		// Gamepad data
 	Gamepad * processedGamepad = nullptr; // Gamepad with ONLY processed data
-	uint8_t featureData[32]; // USB X-Input Feature Data
-	Config config;
+	BridgeConfig config;
 	GpioMappingInfo functionalPinMappings[NUM_BANK0_GPIOS];
-	KeyboardMapping* activeKeyboardMapping = &config.keyboardMapping;
 	Mask_t invertedPins = 0;
-	void setInvertedPins(const GpioMappings& mappings);
 	uint32_t systemFlashSize;
 };
 

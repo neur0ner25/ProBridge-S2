@@ -1,34 +1,20 @@
-/*
- * SPDX-License-Identifier: MIT
- * SPDX-FileCopyrightText: Copyright (c) 2021 Jason Skuby (mytechtoybox.com)
- */
+/* SPDX-License-Identifier: MIT */
+#pragma once
 
-#ifndef FLASHPROM_H_
-#define FLASHPROM_H_
+#include "settings_format.h"
 
-#include <stdint.h>
-#include <string.h>
-#include <pico/lock_core.h>
-#include <pico/multicore.h>
-#include <hardware/flash.h>
-#include <hardware/timer.h>
-
-#define EEPROM_SIZE_BYTES    0x8000           // Reserve 32k of flash memory (ensure this value is divisible by 256)
-#define EEPROM_ADDRESS_START _u(0x101F8000) // The arduino-pico EEPROM lib starts here, so we'll do the same
-
-// Warning: If the write wait is too long it can stall other processes
-#define EEPROM_WRITE_WAIT    50             // Amount of time in ms to wait before blocking core1 and committing to flash
-
-class FlashPROM
-{
-	public:
-		void start();
-		void commit();
-		void reset();
-
-		static uint8_t writeCache[EEPROM_SIZE_BYTES];
+// Main-loop-only flash service. commit() queues a RAM snapshot; no IRQ writes.
+class FlashPROM {
+public:
+    void start();
+    bool load(BridgeSettings::Values& values) const;
+    bool commit(const BridgeSettings::Values& values);
+    bool service(bool force = false);
+private:
+    alignas(4) uint8_t pending[BridgeSettings::RecordSize]{};
+    int activeSlot = -1;
+    uint32_t generation = 0;
+    uint32_t dueMs = 0;
+    bool dirty = false;
 };
-
 inline FlashPROM EEPROM;
-
-#endif

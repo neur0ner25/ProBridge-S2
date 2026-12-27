@@ -56,7 +56,7 @@ if (PICO_SDK_VERSION_STRING VERSION_LESS "2.3.1")
 endif()
 
 # ProBridge-S2 version
-set(PROBRIDGE_VERSION "1.0.2")
+set(PROBRIDGE_VERSION "1.1.0")
 
 # set the build id based on git
 find_package(Git)
@@ -111,6 +111,20 @@ endif()
 
 add_compile_definitions(PICO_STACK_SIZE=0x1000)
 
+# The SDK pico_mbedtls interface adds every TLS/X.509 translation unit even
+# with an AES-only config. Compile only the established AES implementation.
+add_library(bridge_aes STATIC
+  ${PICO_MBEDTLS_PATH}/library/aes.c
+  ${PICO_MBEDTLS_PATH}/library/platform_util.c
+)
+target_include_directories(bridge_aes PUBLIC
+  ${CMAKE_CURRENT_LIST_DIR}/headers
+  ${PICO_MBEDTLS_PATH}/include
+)
+target_compile_definitions(bridge_aes PUBLIC
+  MBEDTLS_CONFIG_FILE="${CMAKE_CURRENT_LIST_DIR}/headers/mbedtls_config.h")
+target_link_libraries(bridge_aes PRIVATE pico_platform)
+
 add_executable(${PROJECT_NAME}
   src/main.cpp
   src/gp2040.cpp
@@ -127,14 +141,13 @@ add_executable(${PROJECT_NAME}
   src/usbdriver.cpp
   src/usbhostmanager.cpp
   src/config_utils.cpp
-  src/addons/board_led.cpp
   src/addons/bootsel_button.cpp
   src/addons/neopicoleds.cpp
   src/addons/gamepad_usb_host.cpp
   src/addons/gamepad_usb_host_listener.cpp
   src/hosts/Xbox360Host.cpp
-  ${PROTO_OUTPUT_DIR}/enums.pb.c
-  ${PROTO_OUTPUT_DIR}/config.pb.c
+  ${PROTO_OUTPUT_DIR}/config.pb.h
+  ${PROTO_OUTPUT_DIR}/enums.pb.h
 )
 
 set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME ${PROJECT_NAME})
@@ -144,21 +157,19 @@ pico_set_program_version(${PROJECT_NAME} "${PROBRIDGE_VERSION}")
 
 target_link_libraries(${PROJECT_NAME}
   pico_stdlib
+  pico_rand
   pico_bootsel_via_double_reset
   tinyusb_device
   tinyusb_host
   tinyusb_pico_pio_usb
-  CRC32
   FlashPROM
   NeoPico
-  hardware_adc
-  hardware_pwm
   PicoPeripherals
-  pico_mbedtls
-  nanopb
+  bridge_aes
 )
 
 target_include_directories(${PROJECT_NAME} PUBLIC
+  lib/nanopb
   headers
   headers/addons
   headers/configs
@@ -193,3 +204,8 @@ install(FILES
   ${CMAKE_CURRENT_LIST_DIR}/README.md
   DESTINATION .
 )
+
+# The two A/B sectors precede the untouched legacy 32 KiB config region.
+# Fail linking rather than silently shipping code that overlaps settings.
+target_link_options(${PROJECT_NAME} PRIVATE
+  "-Wl,-T,${CMAKE_CURRENT_LIST_DIR}/configs/bridge_storage.ld")
